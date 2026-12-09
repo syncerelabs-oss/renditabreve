@@ -1,4 +1,11 @@
 const assert = require('assert');
+const _toHost = (v) => {
+  if (v === null || typeof v !== "object") return v;
+  if (Array.isArray(v) || Object.prototype.toString.call(v) === "[object Array]") return Array.from(v, _toHost);
+  if (Object.prototype.toString.call(v) === "[object Date]") return new Date(v.getTime());
+  const o = {}; for (const k of Object.keys(v)) o[k] = _toHost(v[k]); return o;
+};
+const _dse = (a, b, m) => assert.deepStrictEqual(_toHost(a), _toHost(b), m);
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -52,7 +59,7 @@ assert.strictEqual(rb.detectSep('a;b;c'), ';');
 assert.strictEqual(rb.detectSep('"a;b",c,d'), ',');
 assert.strictEqual(rb.detectSep('a\tb\tc'), '\t');
 const parsed = rb.parseCsvText('\uFEFFA;B\r\n"1;2";"x""y"\r\n');
-assert.deepStrictEqual(parsed, { headers: ['A', 'B'], rows: [['1;2', 'x"y']], sep: ';' });
+_dse(parsed, { headers: ['A', 'B'], rows: [['1;2', 'x"y']], sep: ';' });
 
 // autoMap collision-free checks
 for (const headers of [
