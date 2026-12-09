@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RenditaBreve — Calcolatore Affitti Brevi, CSV Airbnb/Booking e Rendiconto</title>
+  <meta name="description" content="Strumento gratuito 100% locale nel browser per host e property manager italiani: rendimento netto affitti brevi vs 4+4 e canone concordato, riconciliazione CSV Airbnb/Booking, IVA 22% reverse charge TD17, ritenuta 21% e rendiconto proprietario PDF.">
+  <style>
+    :root{--bg:#f4f6f5;--card:#ffffff;--ink:#132a2e;--muted:#52666a;--pri:#0f4c5c;--pri2:#18687d;--acc:#c26d18;--ok:#1b6e4b;--bad:#9f2d2d;--line:#dce3e2;--soft:#ebf2f2;--r:10px}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:14px}
+    header{background:linear-gradient(135deg,#0d3b47,var(--pri));color:#fff;padding:22px 16px 18px}
+    .wrap{max-width:1120px;margin:0 auto;padding:0 14px}
+    .brand{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+    h1{margin:0;font-size:1.35rem;letter-spacing:-.01em}
+    .sub{margin:4px 0 0;color:#d2e6ea;font-size:.9rem;max-width:760px}
+    .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);padding:5px 10px;border-radius:999px;font-size:.78rem;color:#f0fafa}
+    nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 -18px}
+    .tab-btn{border:none;background:rgba(255,255,255,.14);color:#e6f3f5;padding:10px 15px;border-radius:9px 9px 0 0;cursor:pointer;font-weight:600;font-size:.88rem}
+    .tab-btn.active{background:var(--bg);color:var(--pri)}
+    main{padding:20px 0 36px}
+    .panel{display:none}.panel.active{display:block}
+    .grid{display:grid;gap:14px}.g2{grid-template-columns:minmax(290px,390px) 1fr}.g3{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+    @media(max-width:860px){.g2{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;box-shadow:0 1px 2px rgba(15,76,92,.04)}
+    .card h2{margin:0 0 10px;font-size:1rem;color:var(--pri);display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .card h3{margin:12px 0 6px;font-size:.83rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+    .card h3:first-of-type{border-top:none;padding-top:0;margin-top:4px}
+    .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+    label.fld{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--muted);font-weight:600}
+    input[type=number],input[type=text],select,textarea{width:100%;padding:7px 8px;border:1px solid #c6d2d1;border-radius:6px;font:inherit;font-size:.86rem;color:var(--ink);background:#fff}
+    textarea{min-height:110px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.77rem}
+    .chk{display:flex;align-items:flex-start;gap:7px;font-size:.79rem;color:var(--ink);margin:7px 0 2px;cursor:pointer}
+    .chk input{margin-top:2px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .btn{border:1px solid var(--pri);background:var(--pri);color:#fff;padding:7px 12px;border-radius:7px;cursor:pointer;font-weight:600;font-size:.82rem}
+    .btn:hover{background:var(--pri2)}
+    .btn.sec{background:#fff;color:var(--pri)}.btn.sec:hover{background:var(--soft)}
+    .btn.sm{padding:4px 8px;font-size:.75rem}
+    .kpi{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 11px}
+    .kpi.hi{background:#e7f3ef;border-color:#b7d9cc}.kpi.warn{background:#fdf3e7;border-color:#efd0ab}
+    .kpi .kl{font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:700}
+    .kpi .kv{font-size:1.18rem;font-weight:800;color:var(--ink);margin-top:2px}
+    .kpi .ks{font-size:.74rem;color:var(--muted);margin-top:2px}
+    table{width:100%;border-collapse:collapse;font-size:.82rem}
+    th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+    th{background:#f7fafa;color:var(--muted);font-weight:700;font-size:.75rem;text-transform:uppercase}
+    td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+    tr.tot td{font-weight:800;background:#f0f6f6;border-top:2px solid #b8c9c8}
+    .pos{color:var(--ok)}.neg{color:var(--bad)}.muted{color:var(--muted);font-size:.78rem}
+    .bar-row{margin:7px 0}.bar-lbl{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:3px}
+    .bar-trk{background:#e6eded;height:14px;border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;background:var(--pri);border-radius:999px;transition:width .2s}
+    .bar-fill.b2{background:#2d7d5e}.bar-fill.b3{background:var(--acc)}
+    .note{background:#fdf8f0;border-left:3px solid var(--acc);padding:9px 11px;border-radius:0 6px 6px 0;font-size:.8rem;margin-top:10px}
+    .badge{display:inline-block;padding:2px 6px;border-radius:4px;font-size:.7rem;font-weight:700;background:#e8efef;color:var(--pri)}
+    .badge.warn{background:#fcead2;color:#8a4906}.badge.ok{background:#dff2ea;color:var(--ok)}
+    .scroll{overflow-x:auto}
+    .pro-box{margin-top:18px;background:linear-gradient(90deg,#f7fafa,#fdf6ec);border:1px dashed #c8a271;border-radius:var(--r);padding:14px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+    .stmt-sheet{background:#fff;border:1px solid #c9d4d3;border-radius:8px;padding:20px}
+    .stmt-head{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid var(--pri);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap}
+    footer{border-top:1px solid var(--line);padding:16px 0 28px;color:var(--muted);font-size:.77rem}
+    @media print{
+      header,nav,.no-print,footer,.pro-box{display:none!important}
+      body{background:#fff;font-size:11px}
+      .wrap{max-width:100%;padding:0}
+      .panel{display:none!important}#tab-stmt{display:block!important}
+      .stmt-sheet{border:none;padding:0;box-shadow:none}
+      .g2{grid-template-columns:1fr}
+    }
+  </style>
+  <link rel="canonical" href="https://renditabreve.pages.dev/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="it_IT">
+  <meta property="og:site_name" content="RenditaBreve">
+  <meta property="og:title" content="RenditaBreve — Calcolatore Affitti Brevi, CSV OTA & Rendiconto Proprietario">
+  <meta property="og:description" content="Strumento gratuito nel browser per host e property manager in Italia: riconcilia CSV Airbnb/Booking, IVA 22% TD17, ritenuta 21%, cedolare 21%/26% e confronto netto vs 4+4.">
+  <meta property="og:url" content="https://renditabreve.pages.dev/">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "RenditaBreve",
+    "url": "https://renditabreve.pages.dev/",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "it",
+    "isAccessibleForFree": true,
+    "publisher": {"@type": "Organization", "name": "SYNCERELABS LLC"},
+    "description": "Calcolatore client-side per affitti brevi in Italia: riconciliazione CSV Airbnb e Booking.com, IVA 22% reverse charge TD17, ritenuta 21%, rendiconto mensile proprietario e confronto netto vs 4+4 / canone concordato."
+  }
+  </script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div>
+        <h1>RenditaBreve <span style="font-weight:400;opacity:.85">| Affitti Brevi Italia</span></h1>
+        <p class="sub">Calcolatore rendimento netto (vs 4+4 e canone concordato), riconciliatore CSV Airbnb &amp; Booking.com (IVA 22% reverse charge TD17 e ritenuta 21%) e rendiconto proprietario PDF.</p>
+      </div>
+      <span class="pill">100% locale nel browser · Nessun file inviato online</span>
+    </div>
+    <nav class="tabs" aria-label="Sezioni strumento">
+      <button class="tab-btn active" data-tab="calc">1. Calcolatore &amp; Confronto</button>
+      <button class="tab-btn" data-tab="csv">2. Riconciliatore CSV OTA</button>
+      <button class="tab-btn" data-tab="stmt">3. Rendiconto Proprietario</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="tab-calc" class="panel active">
+    <div class="grid g2">
+      <div class="card">
+        <h2>Parametri Immobile <button class="btn sec sm" id="btn-calc-reset" type="button">Reset</button></h2>
+        <h3>Affitto Breve (Locazione Turistica)</h3>
+        <div class="fgrid">
+          <label class="fld">Valore immobile (€)<input id="c_val" type="number" min="1000" step="5000" value="220000"></label>
+          <label class="fld">Giorni disponibili/anno<input id="c_days" type="number" min="1" max="366" value="365"></label>
+          <label class="fld">Occupazione media (%)<input id="c_occ" type="number" min="0" max="100" step="1" value="62"></label>
+          <label class="fld">ADR medio (€/notte)<input id="c_adr" type="number" min="1" step="5" value="115"></label>
+          <label class="fld">Durata media (notti)<input id="c_stay" type="number" min="1" step="0.1" value="3.2"></label>
+          <label class="fld">Tassa sogg. (€/notte tot.)<input id="c_city_tax" type="number" min="0" step="0.5" value="6"></label>
+          <label class="fld">Pulizie ospite (€/sogg.)<input id="c_cln_in" type="number" min="0" step="5" value="45"></label>
+          <label class="fld">Costo pulizie reale (€)<input id="c_cln_out" type="number" min="0" step="5" value="55"></label>
+        </div>
+        <h3>OTA, Fisco &amp; Ritenuta (Parametrici)</h3>
+        <div class="row" style="margin-bottom:6px">
+          <span class="muted">Preset aliquota:</span>
+          <button class="btn sec sm" type="button" data-tax-preset="21">21%</button>
+          <button class="btn sec sm" type="button" data-tax-preset="26">26%</button>
+        </div>
+        <div class="fgrid">
+          <label class="fld">Comm. OTA host (%)<input id="c_ota_pct" type="number" min="0" max="50" step="0.5" value="15.5"></label>
+          <label class="fld">IVA su comm. OTA / TD17 (%)<input id="c_iva_ota" type="number" min="0" max="30" step="1" value="22"></label>
+          <label class="fld">Aliquota cedolare/fisco (%)<input id="c_tax_pct" type="number" min="0" max="50" step="0.5" value="21"></label>
+          <label class="fld">Ritenuta intermediario (%)<input id="c_rit_pct" type="number" min="0" max="50" step="0.5" value="21"></label>
+          <label class="fld">% incassi con ritenuta<input id="c_rit_share" type="number" min="0" max="100" step="5" value="100"></label>
+          <label class="fld">Ore gestione / mese<input id="c_hours" type="number" min="0" step="1" value="18"></label>
+        </div>
+        <label class="chk"><input id="c_inc_cln_tax" type="checkbox" checked> Includi pulizie ospite nella base imponibile cedolare (forfettarie, ex Circ. 24/E)</label>
+        <h3>Property Manager &amp; Costi Fissi</h3>
+        <div class="fgrid">
+          <label class="fld">Comm. PM / Co-host (%)<input id="c_pm_pct" type="number" min="0" max="50" step="1" value="0"></label>
+          <label class="fld">Base calcolo PM<select id="c_pm_basis"><option value="net_ota">Netto dopo comm. OTA</option><option value="gross">Lordo soggiorni</option></select></label>
+          <label class="fld">IVA su comm. PM (%)<input id="c_pm_iva" type="number" min="0" max="25" step="1" value="0"></label>
+          <label class="fld">Utenze + Wi-Fi (€/mese)<input id="c_util" type="number" min="0" step="10" value="180"></label>
+          <label class="fld">Cond.+Assic.+Manut. (€/anno)<input id="c_fixed" type="number" min="0" step="100" value="1800"></label>
+          <label class="fld">IMU seconda casa (€/anno)<input id="c_imu" type="number" min="0" step="50" value="1100"></label>
+        </div>
+        <h3>Confronto Lungo Termine (4+4 e 3+2)</h3>
+        <div class="fgrid">
+          <label class="fld">Canone 4+4 (€/mese)<input id="c_lt_rent" type="number" min="0" step="25" value="950"></label>
+          <label class="fld">Mesi sfitto / anno<input id="c_lt_vac" type="number" min="0" max="6" step="0.5" value="0.5"></label>
+          <label class="fld">Cedolare 4+4 (%)<input id="c_lt_tax" type="number" min="0" max="50" step="1" value="21"></label>
+          <label class="fld">Costi prop. 4+4 (€/anno)<input id="c_lt_cost" type="number" min="0" step="50" value="500"></label>
+          <label class="fld">Canone concordato 3+2 (€/m)<input id="c_cc_rent" type="number" min="0" step="25" value="780"></label>
+          <label class="fld">Cedolare concordato (%)<input id="c_cc_tax" type="number" min="0" max="50" step="1" value="10"></label>
+        </div>
+        <label class="chk"><input id="c_cc_imu25" type="checkbox" checked> Applica riduzione statale IMU 25% su canone concordato (L. 208/2015)</label>
+      </div>
+
+      <div class="grid" style="align-content:start">
+        <div class="card">
+          <h2>Sintesi Economica &amp; Fiscale Annua</h2>
+          <div id="calc-kpis" class="grid g3"></div>
+          <div class="note" id="calc-note"></div>
+        </div>
+        <div class="card">
+          <h2>Confronto: Affitto Breve vs 4+4 vs Canone Concordato</h2>
+          <div id="calc-bars" style="margin-bottom:12px"></div>
+          <div class="scroll"><table><thead><tr><th>Strategia</th><th class="num">Lordo/anno</th><th class="num">Costi+OTA</th><th class="num">Imposte</th><th class="num">Netto/anno</th><th class="num">Netto/mese</th><th class="num">Yield netto</th></tr></thead><tbody id="calc-compare"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h2>Conto Economico Dettagliato — Affitto Breve</h2>
+          <div class="scroll"><table><thead><tr><th>Voce</th><th>Nota operativa / fiscale</th><th class="num">Annuo (€)</th><th class="num">Mensile (€)</th></tr></thead><tbody id="calc-breakdown"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-csv" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>Importa CSV Airbnb o Booking.com (Elaborazione Locale)</h2>
+        <p class="muted" style="margin:0 0 10px">I dati non lasciano mai il tuo dispositivo. Supporta delimitatori <code>,</code> <code>;</code> <code>TAB</code>, numeri italiani (<code>1.250,50</code>) o inglesi (<code>1250.50</code>), ed export IT/EN di Airbnb e Booking.com.</p>
+        <div class="row" style="margin-bottom:10px">
+          <input id="csv-file" type="file" accept=".csv,.txt" style="max-width:280px">
+          <button class="btn sec sm" id="btn-sample-ab" type="button">Esempio Airbnb IT</button>
+          <button class="btn sec sm" id="btn-sample-bk" type="button">Esempio Booking IT</button>
+          <button class="btn sm" id="btn-parse-csv" type="button">Analizza CSV</button>
+        </div>
+        <textarea id="csv-text" placeholder="Oppure incolla qui il contenuto del file CSV (inclusa la riga di intestazione)..."></textarea>
+        <div class="grid g4" style="margin-top:10px">
+          <label class="fld">IVA reverse charge OTA (%)<input id="r_iva_ota" type="number" min="0" max="30" value="22"></label>
+          <label class="fld">Aliquota cedolare (%)<input id="r_tax_pct" type="number" min="0" max="50" value="21"></label>
+          <label class="fld">Ritenuta d'acconto (%)<input id="r_rit_pct" type="number" min="0" max="50" value="21"></label>
+          <label class="fld">Gestione ritenuta CSV<select id="r_rit_mode"><option value="auto">Usa colonna CSV (o stima se 0)</option><option value="calc">Stima sempre sul lordo</option><option value="none">Nessuna (es. P.IVA / diretto)</option></select></label>
+          <label class="fld">Comm. PM / Co-host (%)<input id="r_pm_pct" type="number" min="0" max="50" value="20"></label>
+          <label class="fld">IVA su PM (%)<input id="r_pm_iva" type="number" min="0" max="25" value="0"></label>
+          <label class="fld">Costo pulizia reale (€/sogg.)<input id="r_cln_cost" type="number" min="0" value="50"></label>
+          <label class="fld">Filtro immobile<select id="csv-filter-prop"><option value="ALL">Tutti gli immobili</option></select></label>
+          <label class="fld">Filtro mese<select id="csv-filter-month"><option value="ALL">Tutti i mesi</option></select></label>
+        </div>
+        <details id="csv-mapper" style="margin-top:10px"><summary class="muted" style="cursor:pointer;font-weight:700">Mappatura manuale colonne (opzionale per CSV personalizzati)</summary><div id="csv-map-grid" class="grid g4" style="margin-top:8px"></div><button class="btn sec sm" id="btn-apply-map" type="button" style="margin-top:8px">Applica mappatura</button></details>
+        <div class="row" style="margin-top:12px;justify-content:space-between">
+          <span id="csv-status" class="muted">Carica un CSV o clicca uno dei due esempi per iniziare.</span>
+          <div class="row">
+            <button class="btn sec sm" id="btn-export-csv" type="button">Esporta CSV Excel IT (;)</button>
+            <button class="btn sm" id="btn-to-stmt" type="button">Invia al Rendiconto →</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Riepilogo Riconciliazione</h2>
+        <div id="csv-kpis" class="grid g4"></div>
+      </div>
+      <div class="card">
+        <h2>Dettaglio Prenotazioni Riconciliate</h2>
+        <div class="scroll"><table><thead><tr><th>Codice</th><th>Check-in</th><th>Immobile</th><th>Ospite</th><th class="num">Notti</th><th class="num">Lordo €</th><th class="num">Comm. OTA €</th><th class="num">IVA TD17 €</th><th class="num">Ritenuta €</th><th class="num">T. Sogg. €</th><th class="num">Netto OTA €</th><th>Stato</th></tr></thead><tbody id="csv-table-body"><tr><td colspan="12" class="muted">Nessuna riga analizzata.</td></tr></tbody></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-stmt" class="panel">
+    <div class="grid g2">
+      <div class="card no-print">
+        <h2>Dati Intestazione Rendiconto</h2>
+        <div class="grid" style="gap:8px">
+          <label class="fld">Gestore / Co-host / PM<input id="s_pm_name" type="text" value="Studio Ospitalità (Esempio)"></label>
+          <label class="fld">Proprietario<input id="s_owner_name" type="text" value="Mario Rossi"></label>
+          <label class="fld">Immobile / Annuncio<input id="s_prop_name" type="text" value="Bilocale Brera — Milano"></label>
+          <label class="fld">Codice CIN / CIR<input id="s_cin" type="text" value="IT015146C2XXXXXXXX"></label>
+          <label class="fld">Periodo di riferimento<input id="s_period" type="text" value="Novembre 2026"></label>
+          <label class="fld">IBAN bonifico proprietario<input id="s_iban" type="text" placeholder="IT00 X000 0000 0000 0000 0000 000"></label>
+          <label class="fld">Note in calce<input id="s_notes" type="text" value="Ritenuta d'acconto 21% operata dall'intermediario ove applicabile. Verificare CU annuale."></label>
+        </div>
+        <h3>Voci Extra / Addebiti (es. manutenzione, utenze)</h3>
+        <div class="row">
+          <input id="s_extra_desc" type="text" placeholder="Descrizione voce" style="flex:2">
+          <input id="s_extra_amt" type="number" step="1" placeholder="-€ / +€" style="flex:1">
+          <button class="btn sec sm" id="btn-add-extra" type="button">+</button>
+        </div>
+        <div id="s-extras-list" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="btn-print-stmt" type="button">Stampa / Salva PDF</button>
+          <button class="btn sec" id="btn-export-stmt-csv" type="button">Esporta Riepilogo CSV</button>
+        </div>
+      </div>
+      <div id="stmt-preview" class="stmt-sheet"></div>
+    </div>
+  </section>
+
+  <div class="pro-box no-print">
+    <div>
+      <strong>RenditaBreve Pro — Kit Annuale Multi-Immobile (una tantum, nessun abbonamento)</strong>
+      <div class="muted">Consolidamento fino a 25+ immobili, riconciliazione annuale 12 mesi (verifica CU 2027 &amp; saldo F24), riepilogo mensile autofatture TD17 e workbook Excel/LibreOffice editabile.</div>
+    </div>
+    <a href="https://buy.polar.sh/polar_cl_oBjOo1ZL2WafmIJhaTga3muJZIu8f1hZSHLFA2VVVTv" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#0f766e;color:#fff;font-weight:700;text-decoration:none;font-size:.9rem;white-space:nowrap">Acquista Kit Excel Pro — 29 $ USD →</a><div style="font-size:.76rem;color:#475569;margin-top:4px">Una tantum · Excel .xlsx offline (3.060 formule, zero macro) · IVA/tasse calcolate al checkout da Polar</div>
+  </div>
+<aside style="max-width:960px;margin:24px auto;padding:14px 18px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:14px;line-height:1.5;color:#0f172a;"><strong>Guida pratica:</strong> Soggiorno da 633,00 &euro;, bonifico da 384,23 &euro; &mdash; <a href="./guida-riconciliazione-bonifico-ota.html" style="color:#0f766e;font-weight:600;text-decoration:underline;">riconciliazione passo passo Airbnb e Booking.com (IVA 22%, TD17, ritenuta 21%)</a>.</aside>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong>Avvertenza fiscale:</strong> strumento gratuito di simulazione e riconciliazione operativa. Le aliquote (cedolare secca 21%/26%, soglie di imprenditorialità, IVA reverse charge TD17 e ritenute) sono parametriche e possono variare per situazione soggettiva o aggiornamenti della Legge di Bilancio. Verificare sempre calcoli, autofatture e versamenti F24 con il proprio commercialista.<br>
+    Operato da <strong>SYNCERELABS LLC</strong> (progetto indipendente, non affiliato ad Airbnb o Booking.com). Nessun cookie di tracciamento, nessun caricamento su server.
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
